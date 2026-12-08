@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
-from datetime import date
 import random
+from transacao import Transacao
+import relogio
 
 
 class Conta(ABC):
@@ -10,7 +11,17 @@ class Conta(ABC):
         self.agencia = agencia
         self.numero_conta = self._gerar_numero()
         self.saldo = float(saldo_inicial)
-        self.ultima_movimentacao = date.today()
+        self.ultima_movimentacao = relogio.hoje()
+        # Histórico: lista de objetos Transacao (composição).
+        self.transacoes = []
+        if self.saldo > 0:
+            self._registrar("DEPOSITO", self.saldo, descricao="Saldo inicial")
+
+    def _registrar(self, tipo, valor, data=None, descricao=""):
+        # Cria a Transacao já com o saldo atual (chamar APÓS atualizar o saldo).
+        transacao = Transacao(tipo, valor, data, descricao, saldo_apos=self.saldo)
+        self.transacoes.append(transacao)
+        return transacao
 
     @staticmethod
     def _gerar_numero():
@@ -23,23 +34,25 @@ class Conta(ABC):
         # Cada classe filha deve informar seu próprio tipo.
         pass
 
-    def depositar(self, valor):
+    def depositar(self, valor, data=None):
         if valor <= 0:
             return False
 
         self.saldo += valor
-        self.ultima_movimentacao = date.today()
+        self.ultima_movimentacao = relogio.hoje()
+        self._registrar("DEPOSITO", valor, data)
         return True
 
-    def sacar(self, valor):
+    def sacar(self, valor, data=None):
         if valor <= 0 or valor > self.saldo:
             return False
 
         self.saldo -= valor
-        self.ultima_movimentacao = date.today()
+        self.ultima_movimentacao = relogio.hoje()
+        self._registrar("SAQUE", valor, data)
         return True
 
-    def transferir(self, conta_destino, valor):
+    def transferir(self, conta_destino, valor, data=None):
         # Verifica se a conta de destino existe e é diferente da origem.
         if conta_destino is None or conta_destino is self:
             return False
@@ -55,9 +68,16 @@ class Conta(ABC):
         conta_destino.saldo += valor
 
         # Atualiza a data de movimentação das duas contas.
-        hoje = date.today()
+        hoje = relogio.hoje()
         self.ultima_movimentacao = hoje
         conta_destino.ultima_movimentacao = hoje
+
+        # Registra a operação nas duas pontas, com o mesmo instante.
+        data = data or relogio.agora()
+        self._registrar("TRANSFERENCIA_ENVIADA", valor, data,
+                        f"Para conta {conta_destino.numero_conta}")
+        conta_destino._registrar("TRANSFERENCIA_RECEBIDA", valor, data,
+                                 f"De conta {self.numero_conta}")
 
         return True
 
@@ -85,20 +105,24 @@ class ContaPoupanca(Conta):
     def tipo(self):
         return "poupanca"
 
-    def aplicar_rendimento(self):
-        hoje = date.today()
+    def aplicar_rendimento(self):   
+        hoje = relogio.hoje()  # data simulada atual
         ultima = self.ultima_movimentacao
 
         # Calcula a quantidade de meses completos desde a última movimentação.
-        meses = (hoje.year - ultima.year) * 12 + hoje.month - ultima.month
+        meses = (hoje.year - ultima.year) * 12 + hoje.month - ultima.month  #multiplicação por 12 existe para lidar com diferenças entre anos.
 
         if hoje.day < ultima.day:
-            meses -= 1
+            meses -= 1  #Isso impede que o rendimento seja aplicado antes de completar o período.
 
         # Aplica o rendimento somente se houver meses completos.
         if meses > 0:
-            self.saldo *= (1 + self.TAXA_MENSAL) ** meses
+            saldo_antes = self.saldo  #depois precisaremos descobrir quanto o saldo aumentou entao guarda o atual
+            self.saldo *= (1 + self.TAXA_MENSAL) ** meses #aplicação de juros compostos durante meses e multiplica o saldo atual pelo fator de rendimento.
             self.ultima_movimentacao = hoje
+            if self.saldo > saldo_antes:
+                self._registrar("RENDIMENTO", self.saldo - saldo_antes,
+                                descricao=f"Rendimento de {meses} mês(es)")
             return True
 
         return False
