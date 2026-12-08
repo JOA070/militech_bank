@@ -1,0 +1,106 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Início | Militech Bank</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <div class="cabecalho">
+            <h1>Militech Bank</h1>
+
+            <nav>
+                <a href="{{ url_for('inicio') }}">Início</a>
+                <a href="{{ url_for('pagina_clientes') }}">Clientes</a>
+                <a href="{{ url_for('pagina_contas') }}">Contas</a>
+                <a href="{{ url_for('pagina_agencias') }}">Agências</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="introducao">
+            <h2>Painel inicial</h2>
+            <p>Resumo das informações do banco.</p>
+        </section>
+
+        <section class="resumo">
+            <div class="cartao">
+                <h3>Clientes</h3>
+                <p class="numero">{{ total_clientes }}</p>
+                <a href="{{ url_for('pagina_clientes', listar=1) }}">Ver clientes</a>
+            </div>
+
+            <div class="cartao">
+                <h3>Contas</h3>
+                <p class="numero">{{ total_contas }}</p>
+                <a href="{{ url_for('pagina_contas', listar=1) }}">Ver contas</a>
+            </div>
+
+            <div class="cartao">
+                <h3>Agências</h3>
+                <p class="numero">{{ total_agencias }}</p>
+                <a href="{{ url_for('pagina_agencias') }}">Ver agências</a>
+            </div>
+
+            <div class="cartao">
+                <h3>Saldo total</h3>
+                <p class="numero">R$ {{ "%.2f"|format(saldo_total) }}</p>
+                <span>Somatório dos saldos das contas</span>
+            </div>
+        </section>
+
+        <section class="painel">
+            <h2>Contas por tipo</h2>
+
+            <div class="distribuicao">
+                <div class="linha-resumo">
+                    <span>Conta corrente</span>
+                    <strong>{{ contas_correntes }}</strong>
+                </div>
+
+                <div class="linha-resumo">
+                    <span>Conta poupança</span>
+                    <strong>{{ contas_poupanca }}</strong>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="painel">
+            <h2>Contas com maior e menor saldo</h2>
+
+            <div class="resumo">
+                <div class="cartao">
+                    <h3>Maior saldo</h3>
+
+                    {% if conta_maior_saldo %}
+                    <p>Conta: {{ conta_maior_saldo.numero_conta }}</p>
+                    <p class="numero">
+                        R$ {{ "%.2f"|format(conta_maior_saldo.saldo) }}
+                    </p>
+                    {% else %}
+                    <p>Nenhuma conta cadastrada.</p>
+                    {% endif %}
+                </div>
+
+                <div class="cartao">
+                    <h3>Menor saldo</h3>
+
+                    {% if conta_menor_saldo %}
+                    <p>Conta: {{ conta_menor_saldo.numero_conta }}</p>
+                    <p class="numero">
+                        R$ {{ "%.2f"|format(conta_menor_saldo.saldo) }}
+                    </p>
+                    {% else %}
+                    <p>Nenhuma conta cadastrada.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

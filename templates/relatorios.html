@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatórios | Militech Bank</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <div class="cabecalho">
+            <h1>Militech Bank</h1>
+            <nav>
+                <a href="{{ url_for('inicio') }}">Início</a>
+                <a href="{{ url_for('pagina_clientes') }}">Clientes</a>
+                <a href="{{ url_for('pagina_clientes', listar=1) }}">Listar clientes</a>
+                <a href="{{ url_for('pagina_contas') }}">Contas</a>
+                <a href="{{ url_for('pagina_contas', listar=1) }}">Listar contas</a>
+                <a href="{{ url_for('pagina_agencias') }}">Agência</a>
+                <a href="{{ url_for('pagina_relatorios') }}">Relatórios</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="painel">
+            <h2>Relatórios do cliente</h2>
+            <form action="{{ url_for('pagina_relatorios') }}" method="GET">
+                <label for="cpf">Cliente</label>
+                <select id="cpf" name="cpf" required>
+                    <option value="">Selecione um cliente</option>
+                    {% for c in clientes %}
+                        <option value="{{ c.cpf }}" {% if cliente and cliente.cpf == c.cpf %}selected{% endif %}>{{ c.nome }} - {{ c.cpf }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit">Gerar relatório</button>
+            </form>
+        </section>
+
+        <section class="painel">
+            <h2>Simulação de tempo</h2>
+            <p>Data atual do sistema: <strong>{{ data_simulada.strftime("%d/%m/%Y") }}</strong></p>
+            <form action="{{ url_for('simular_mes') }}" method="POST">
+                <input type="hidden" name="cpf" value="{{ cliente.cpf if cliente else '' }}">
+                <button type="submit">Simular passagem de 1 mês</button>
+            </form>
+        </section>
+
+        {% if cliente %}
+            {% if not graficos %}
+                <p class="mensagem erro">Este cliente ainda não possui contas ou transações.</p>
+            {% endif %}
+
+            {% if tendencia %}
+                <section class="painel">
+                    <h2>Análise de tendência</h2>
+                    <p>Tendência de <strong>{{ tendencia.tendencia }}</strong>:
+                       variação média de R$ {{ "%.2f"|format(tendencia.inclinacao_por_dia) }} por dia
+                       (R² = {{ "%.2f"|format(tendencia.r2) }}).</p>
+                    <p>Projeção do saldo total em {{ tendencia.dias_previsao }} dias:
+                       R$ {{ "%.2f"|format(tendencia.previsao) }}.</p>
+                </section>
+            {% endif %}
+
+            {% for grafico in graficos %}
+                <section class="painel">{{ grafico|safe }}</section>
+            {% endfor %}
+        {% endif %}
+    </main>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contas | Militech Bank</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <div class="cabecalho">
+            <h1>Militech Bank</h1>
+            <nav>
+                <a href="{{ url_for('inicio') }}">Início</a>
+                <a href="{{ url_for('pagina_clientes') }}">Clientes</a>
+                <a href="{{ url_for('pagina_clientes', listar=1) }}">Listar clientes</a>
+                <a href="{{ url_for('pagina_contas') }}">Contas</a>
+                <a href="{{ url_for('pagina_contas', listar=1) }}">Listar contas</a>
+                <a href="{{ url_for('pagina_agencias') }}">Agência</a>
+                <a href="{{ url_for('pagina_relatorios') }}">Relatórios</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        {% if not request.args.get("listar") %}
+            <section class="painel">
+                <h2>Criar conta</h2>
+                {% if request.args.get("erro") == "cliente" %}
+                    <p class="mensagem erro">O CPF informado não está cadastrado.</p>
+                {% elif request.args.get("erro") == "saldo" %}
+                    <p class="mensagem erro">O saldo inicial não pode ser negativo.</p>
+                {% elif request.args.get("erro") == "tipo" %}
+                    <p class="mensagem erro">Este cliente já possui uma conta desse tipo.</p>
+                {% elif request.args.get("sucesso") == "conta" %}
+                    <p class="mensagem sucesso">Conta criada com sucesso.</p>
+                {% endif %}
+
+                <form action="{{ url_for('criar_conta_pagina') }}" method="POST">
+                    <label for="cpf">Cliente</label>
+                    <select id="cpf" name="cpf" required>
+                        <option value="">Selecione um cliente</option>
+                        {% for cliente in clientes %}
+                            <option value="{{ cliente.cpf }}">{{ cliente.nome }} - {{ cliente.cpf }}</option>
+                        {% endfor %}
+                    </select>
+                    <label for="tipo">Tipo de conta</label>
+                    <select id="tipo" name="tipo" required>
+                        <option value="corrente">Corrente</option>
+                        <option value="poupanca">Poupança</option>
+                    </select>
+                    <label for="saldo_inicial">Saldo inicial</label>
+                    <input type="number" id="saldo_inicial" name="saldo_inicial" min="0" step="0.01" value="0" required>
+                    <button type="submit">Criar conta</button>
+                </form>
+            </section>
+        {% endif %}
+
+        {% if request.args.get("listar") == "1" %}
+            <section class="painel">
+                <h2>Contas cadastradas</h2>
+                {% set resultado = request.args.get("resultado") %}
+                {% if resultado == "transferencia" %}
+                    <p class="mensagem sucesso">Transferência realizada com sucesso.</p>
+                {% elif resultado == "saldo" %}
+                    <p class="mensagem erro">Transferência não realizada. Confira o valor e o saldo disponível.</p>
+                {% elif resultado == "conta" %}
+                    <p class="mensagem erro">Conta de origem ou destino não encontrada.</p>
+                {% elif resultado == "excluida" %}
+                    <p class="mensagem sucesso">Conta excluída com sucesso.</p>
+                {% elif resultado == "nao-encontrada" %}
+                    <p class="mensagem erro">Conta não encontrada.</p>
+                {% endif %}
+
+                {% for conta in contas %}
+                    <div class="item">
+                        <h3>Conta {{ conta.numero_conta }}</h3>
+                        <p>Titular: {{ conta.cliente.nome }} ({{ conta.cliente.cpf }})</p>
+                        <p>Tipo: {{ conta.tipo|capitalize }}</p>
+                        <p>Agência: {{ conta.agencia.numero }}</p>
+                        <p>Saldo: R$ {{ "%.2f"|format(conta.saldo) }}</p>
+
+                        <div class="movimentacoes">
+                            <form action="{{ url_for('realizar_deposito') }}" method="POST">
+                                <input type="hidden" name="numero_conta" value="{{ conta.numero_conta }}">
+                                <label for="deposito-{{ conta.numero_conta }}">Valor do depósito</label>
+                                <input type="number" id="deposito-{{ conta.numero_conta }}" name="valor" min="0.01" step="0.01" required>
+                                <button type="submit">Depositar</button>
+                            </form>
+
+                            <form action="{{ url_for('realizar_saque') }}" method="POST">
+                                <input type="hidden" name="numero_conta" value="{{ conta.numero_conta }}">
+                                <label for="saque-{{ conta.numero_conta }}">Valor do saque</label>
+                                <input type="number" id="saque-{{ conta.numero_conta }}" name="valor" min="0.01" step="0.01" required>
+                                <button type="submit">Sacar</button>
+                            </form>
+
+                            <form action="{{ url_for('realizar_transferencia') }}" method="POST">
+                                <input type="hidden" name="numero_origem" value="{{ conta.numero_conta }}">
+                                <label for="destino-{{ conta.numero_conta }}">Transferir para</label>
+                                <select id="destino-{{ conta.numero_conta }}" name="numero_destino" required>
+                                    <option value="">Selecione a conta de destino</option>
+                                    {% for outra in todas_contas %}
+                                        {% if outra.numero_conta != conta.numero_conta %}
+                                            <option value="{{ outra.numero_conta }}">{{ outra.numero_conta }} - {{ outra.cliente.nome }}</option>
+                                        {% endif %}
+                                    {% endfor %}
+                                </select>
+                                <label for="transferencia-{{ conta.numero_conta }}">Valor da transferência</label>
+                                <input type="number" id="transferencia-{{ conta.numero_conta }}" name="valor" min="0.01" step="0.01" required>
+                                <button type="submit">Transferir</button>
+                            </form>
+                        </div>
+
+                        <form action="{{ url_for('excluir_conta_pagina') }}" method="POST"
+                              onsubmit="return confirm('Tem certeza que deseja excluir esta conta?');">
+                            <input type="hidden" name="numero_conta" value="{{ conta.numero_conta }}">
+                            <button type="submit">Excluir conta</button>
+                        </form>
+                    </div>
+                {% else %}
+                    <p>Nenhuma conta cadastrada.</p>
+                {% endfor %}
+            </section>
+        {% endif %}
+    </main>
+</body>
+</html>

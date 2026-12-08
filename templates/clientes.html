@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clientes | Militech Bank</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <div class="cabecalho">
+            <h1>Militech Bank</h1>
+            <nav>
+                <a href="{{ url_for('inicio') }}">Início</a>
+                <a href="{{ url_for('pagina_clientes') }}">Clientes</a>
+                <a href="{{ url_for('pagina_clientes', listar=1) }}">Listar clientes</a>
+                <a href="{{ url_for('pagina_contas') }}">Contas</a>
+                <a href="{{ url_for('pagina_contas', listar=1) }}">Listar contas</a>
+                <a href="{{ url_for('pagina_agencias') }}">Agência</a>
+                <a href="{{ url_for('pagina_relatorios') }}">Relatórios</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        {% if not request.args.get("listar") %}
+            <section class="painel">
+                <h2>Cadastrar cliente e criar conta</h2>
+                {% if request.args.get("erro") == "dados" %}
+                    <p class="mensagem erro">Preencha todos os campos.</p>
+                {% elif request.args.get("erro") == "nome" %}
+                    <p class="mensagem erro">Este CPF já está cadastrado com outro nome.</p>
+                {% elif request.args.get("erro") == "tipo" %}
+                    <p class="mensagem erro">Este cliente já possui uma conta desse tipo.</p>
+                {% elif request.args.get("sucesso") == "cadastro" %}
+                    <p class="mensagem sucesso">Cliente e conta cadastrados com sucesso.</p>
+                {% endif %}
+
+                <form action="{{ url_for('cadastrar_cliente_pagina') }}" method="POST">
+                    <label for="nome">Nome completo</label>
+                    <input type="text" id="nome" name="nome" required>
+                    <label for="cpf">CPF</label>
+                    <input type="text" id="cpf" name="cpf" required>
+                    <label for="tipo">Tipo de conta</label>
+                    <select id="tipo" name="tipo" required>
+                        <option value="corrente">Corrente</option>
+                        <option value="poupanca">Poupança</option>
+                    </select>
+                    <button type="submit">Cadastrar cliente e conta</button>
+                </form>
+            </section>
+        {% endif %}
+
+        {% if request.args.get("listar") == "1" %}
+            <section class="painel">
+                <h2>Clientes cadastrados</h2>
+                {% if request.args.get("resultado") == "cliente-excluido" %}
+                    <p class="mensagem sucesso">Cliente e suas contas foram excluídos.</p>
+                {% elif request.args.get("resultado") == "nao-encontrado" %}
+                    <p class="mensagem erro">Cliente não encontrado.</p>
+                {% endif %}
+
+                {% for cliente in clientes %}
+                    <div class="item">
+                        <h3>{{ cliente.nome }}</h3>
+                        <p>CPF: {{ cliente.cpf }}</p>
+                        <p>Contas: {{ cliente.contas|length }}</p>
+                        {% for conta in cliente.contas %}
+                            <p>• {{ conta.tipo|capitalize }} | Nº {{ conta.numero_conta }} | R$ {{ "%.2f"|format(conta.saldo) }}</p>
+                        {% endfor %}
+                        <form action="{{ url_for('excluir_cliente_pagina') }}" method="POST"
+                              onsubmit="return confirm('Excluir este cliente e todas as contas dele?');">
+                            <input type="hidden" name="cpf" value="{{ cliente.cpf }}">
+                            <button type="submit">Excluir cliente e suas contas</button>
+                        </form>
+                    </div>
+                {% else %}
+                    <p>Nenhum cliente cadastrado.</p>
+                {% endfor %}
+            </section>
+        {% endif %}
+    </main>
+</body>
+</html>
