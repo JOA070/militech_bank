@@ -1,1 +1,47 @@
 
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agência | Militech Bank</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <div class="cabecalho">
+            <h1>Militech Bank</h1>
+            <nav>
+                <a href="{{ url_for('inicio') }}">Início</a>
+                <a href="{{ url_for('pagina_clientes') }}">Clientes</a>
+                <a href="{{ url_for('pagina_clientes', listar=1) }}">Listar clientes</a>
+                <a href="{{ url_for('pagina_contas') }}">Contas</a>
+                <a href="{{ url_for('pagina_contas', listar=1) }}">Listar contas</a>
+                <a href="{{ url_for('pagina_agencias') }}">Agência</a>
+                <a href="{{ url_for('pagina_relatorios') }}">Relatórios</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="painel">
+            <h2>{{ agencia.nome }}</h2>
+            <p><strong>Número da agência:</strong> {{ agencia.numero }}</p>
+            <p><strong>Total de contas vinculadas:</strong> {{ agencia.contas|length }}</p>
+
+            <h3>Contas pertencentes à agência</h3>
+            {% for conta in agencia.contas %}
+                <div class="item">
+                    <h3>Conta {{ conta.numero_conta }}</h3>
+                    <p><strong>Titular:</strong> {{ conta.cliente.nome }}</p>
+                    <p><strong>CPF:</strong> {{ conta.cliente.cpf }}</p>
+                    <p><strong>Tipo:</strong> {{ conta.tipo|capitalize }}</p>
+                    <p><strong>Saldo:</strong> R$ {{ "%.2f"|format(conta.saldo) }}</p>
+                </div>
+            {% else %}
+                <p>Nenhuma conta está vinculada a esta agência.</p>
+            {% endfor %}
+        </section>
+    </main>
+</body>
+</html>
