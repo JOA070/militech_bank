@@ -48,11 +48,6 @@ class Banco:
         if cliente is None or saldo_inicial < 0:
             return None
 
-        # Permite apenas uma conta de cada tipo por cliente.
-        for conta_existente in cliente.contas:
-            if conta_existente.tipo == tipo:
-                return None
-
         if tipo == "corrente":
             conta = ContaCorrente(cliente, self.agencia, saldo_inicial)
         elif tipo == "poupanca":
